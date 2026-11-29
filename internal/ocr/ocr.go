@@ -192,7 +192,8 @@ func extractMerchant(lines []string) (string, bool) {
 		line = strings.TrimLeftFunc(line, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 		line = strings.TrimRight(line, " |;=~—_,")
 		label := normalizeLabel(line)
-		if merchantMetadata.MatchString(label) || genericMerchantHeading.MatchString(label) || containsAny(label, skipTokens) ||
+		if merchantMetadata.MatchString(label) || genericMerchantHeading.MatchString(label) ||
+			strings.HasPrefix(label, "ΕΛΛΗΝΙΚΕΣ ΥΠΕ") || containsAny(label, skipTokens) ||
 			strings.HasSuffix(line, ":") || strings.Contains(line, "%") ||
 			looksMostlyNumeric(line) || amountRe.MatchString(line) ||
 			(!merchantWord.MatchString(line) && !shortMerchant.MatchString(label)) ||

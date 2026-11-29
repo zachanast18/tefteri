@@ -2,6 +2,7 @@ package imageproc
 
 import (
 	"image"
+	"image/color"
 	"net/url"
 	"strings"
 	"unicode"
@@ -41,7 +42,51 @@ func decodeReceiptQR(img image.Image) string {
 			}
 		}
 	}
+	// Thermal printers can leave thin unprinted columns through finder squares.
+	// A horizontal grayscale opening bridges those gaps without changing the
+	// original image. Try only after the unmodified decoding attempts.
+	for _, view := range views {
+		bounded := resize(view, 1800)
+		for _, radius := range []int{1, 2, 3} {
+			bitmap, err := gozxing.NewBinaryBitmapFromImage(repairQRColumns(bounded, radius))
+			if err != nil {
+				continue
+			}
+			result, err := reader.Decode(bitmap, hints)
+			if err == nil {
+				if link := receiptURL(result.GetText()); link != "" {
+					return link
+				}
+			}
+		}
+	}
 	return ""
+}
+
+func repairQRColumns(src image.Image, radius int) *image.Gray {
+	b := src.Bounds()
+	ink := image.NewGray(image.Rect(0, 0, b.Dx(), b.Dy()))
+	out := image.NewGray(ink.Bounds())
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			value := uint8(255)
+			for dx := -radius; dx <= radius; dx++ {
+				pixel := color.GrayModel.Convert(src.At(b.Min.X+max(0, min(b.Dx()-1, x+dx)), b.Min.Y+y)).(color.Gray).Y
+				value = min(value, pixel)
+			}
+			ink.SetGray(x, y, color.Gray{Y: value})
+		}
+	}
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			var value uint8
+			for dx := -radius; dx <= radius; dx++ {
+				value = max(value, ink.GrayAt(max(0, min(b.Dx()-1, x+dx)), y).Y)
+			}
+			out.SetGray(x, y, color.Gray{Y: value})
+		}
+	}
+	return out
 }
 
 func receiptURL(raw string) string {

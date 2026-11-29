@@ -202,7 +202,7 @@ func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
 		OCRStatus:      "ok",
 	}
 
-	parsed, rawText, scanErr := s.scanner.Scan(r.Context(), proc.OCRData, s.cfg.Location)
+	parsed, rawText, scanErr := s.scanner.ScanReceipt(r.Context(), proc.OCRData, proc.ReceiptURL, s.cfg.Location)
 	if scanErr != nil {
 		switch {
 		case errors.Is(scanErr, ocr.ErrBusy):

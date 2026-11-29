@@ -41,6 +41,13 @@ func TestProcessReceiptQR(t *testing.T) {
 	if got.Height != 500 || len(got.OCRData) == 0 {
 		t.Fatalf("stored height = %d, OCR image bytes = %d", got.Height, len(got.OCRData))
 	}
+	// Simulate a failed thermal printer column through the left finder squares.
+	for y := 1100; y < 1280; y++ {
+		photo.SetGray(335, y, color.Gray{Y: 255})
+	}
+	if got := decodeReceiptQR(photo); got != link {
+		t.Fatalf("striped receipt URL = %q", got)
+	}
 }
 
 func TestReceiptURL(t *testing.T) {
