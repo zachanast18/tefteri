@@ -26,20 +26,30 @@ func decodeReceiptQR(img image.Image) string {
 		center.Max.X -= bounds.Dx() / 4
 		center.Min.Y += bounds.Dy() / 6
 		views = append(views, cropper.SubImage(center))
+		leftFooter := footer
+		leftFooter.Max.X = bounds.Min.X + bounds.Dx()*2/3
+		views = append(views, cropper.SubImage(leftFooter))
+		rightFooter := footer
+		rightFooter.Min.X = bounds.Min.X + bounds.Dx()/3
+		views = append(views, cropper.SubImage(rightFooter))
 	}
 	views = append(views, img)
 	reader := qrcode.NewQRCodeReader()
 	hints := map[gozxing.DecodeHintType]interface{}{gozxing.DecodeHintType_TRY_HARDER: true}
-	for _, view := range views {
-		bitmap, err := gozxing.NewBinaryBitmapFromImage(resize(view, 1800))
+	tryDecode := func(src image.Image) string {
+		bitmap, err := gozxing.NewBinaryBitmapFromImage(src)
 		if err != nil {
-			continue
+			return ""
 		}
 		result, err := reader.Decode(bitmap, hints)
 		if err == nil {
-			if link := receiptURL(result.GetText()); link != "" {
-				return link
-			}
+			return receiptURL(result.GetText())
+		}
+		return ""
+	}
+	for _, view := range views {
+		if link := tryDecode(resize(view, 1800)); link != "" {
+			return link
 		}
 	}
 	// Thermal printers can leave thin unprinted columns through finder squares.
@@ -48,19 +58,42 @@ func decodeReceiptQR(img image.Image) string {
 	for _, view := range views {
 		bounded := resize(view, 1800)
 		for _, radius := range []int{1, 2, 3} {
-			bitmap, err := gozxing.NewBinaryBitmapFromImage(repairQRColumns(bounded, radius))
-			if err != nil {
-				continue
+			if link := tryDecode(repairQRColumns(bounded, radius)); link != "" {
+				return link
 			}
-			result, err := reader.Decode(bitmap, hints)
-			if err == nil {
-				if link := receiptURL(result.GetText()); link != "" {
-					return link
-				}
-			}
+		}
+		if link := tryDecode(normalizeGrayForQR(bounded)); link != "" {
+			return link
 		}
 	}
 	return ""
+}
+
+func normalizeGrayForQR(src image.Image) *image.Gray {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	out := image.NewGray(image.Rect(0, 0, w, h))
+	var lo, hi uint8 = 255, 0
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			v := color.GrayModel.Convert(src.At(b.Min.X+x, b.Min.Y+y)).(color.Gray).Y
+			out.Pix[y*out.Stride+x] = v
+			if v < lo {
+				lo = v
+			}
+			if v > hi {
+				hi = v
+			}
+		}
+	}
+	if int(hi)-int(lo) < 20 {
+		return out
+	}
+	span := int(hi) - int(lo)
+	for i, v := range out.Pix {
+		out.Pix[i] = uint8((int(v) - int(lo)) * 255 / span)
+	}
+	return out
 }
 
 func repairQRColumns(src image.Image, radius int) *image.Gray {

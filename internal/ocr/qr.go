@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	aadeSignature = regexp.MustCompile(`^[A-Z0-9]{11}[0-9]{8}[A-Fa-f0-9]{30}([0-9]{10})([0-9]+\.[0-9]{2})$`)
-	merchantCell  = regexp.MustCompile(`(?is)<td[^>]*>\s*Επωνυμία\s*</td>\s*<td[^>]*>(.*?)</td>`)
+	aadeSignature = regexp.MustCompile(`^[A-Za-z0-9]{11}[0-9]{8}[A-Fa-f0-9]{30}([0-9]{10})([0-9]+\.[0-9]{2})$`)
+	merchantCell  = regexp.MustCompile(`(?is)<t[dh][^>]*>\s*Επωνυμία\s*:?\s*</t[dh]>\s*<t[dh][^>]*>(.*?)</t[dh]>`)
 	htmlTags      = regexp.MustCompile(`<[^>]*>`)
 )
 
@@ -58,7 +58,12 @@ func lookupQR(ctx context.Context, link string, loc *time.Location) ParsedReceip
 	if u.Host != "www1.aade.gr" || u.Path != "/tameiakes/myweb/q1.php" {
 		return out
 	}
-	m := aadeSignature.FindStringSubmatch(u.Query().Get("SIG"))
+	q := u.Query()
+	sig := q.Get("SIG")
+	if sig == "" {
+		sig = q.Get("sig")
+	}
+	m := aadeSignature.FindStringSubmatch(sig)
 	if m == nil {
 		return out
 	}
@@ -79,6 +84,8 @@ func lookupQR(ctx context.Context, link string, loc *time.Location) ParsedReceip
 	if err != nil {
 		return out
 	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; Tefteri/1.0)")
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
 	client := &http.Client{
 		Timeout:       5 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

@@ -24,14 +24,44 @@ func WidenReceiptForOCR(data []byte) ([]byte, error) {
 func receiptOCRImage(img image.Image) image.Image {
 	img = resize(cropReceipt(img), 2300)
 	bounds := img.Bounds()
-	gray := image.NewGray(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
-	// Increase separation between dark text and the paper on thermal receipts.
-	const black, white = 46, 184
-	for y := 0; y < bounds.Dy(); y++ {
-		for x := 0; x < bounds.Dx(); x++ {
-			luminance := int(color.GrayModel.Convert(img.At(bounds.Min.X+x, bounds.Min.Y+y)).(color.Gray).Y)
-			gray.Pix[y*gray.Stride+x] = uint8(min(255, max(0, (luminance-black)*255/(white-black))))
+	w, h := bounds.Dx(), bounds.Dy()
+	gray := image.NewGray(image.Rect(0, 0, w, h))
+	var hist [256]int
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			l := color.GrayModel.Convert(img.At(bounds.Min.X+x, bounds.Min.Y+y)).(color.Gray).Y
+			gray.Pix[y*gray.Stride+x] = l
+			hist[l]++
 		}
+	}
+	total := w * h
+	if total == 0 {
+		return gray
+	}
+	percentile := func(p int) int {
+		target := total * p / 100
+		acc := 0
+		for i, count := range hist {
+			acc += count
+			if acc >= target {
+				return i
+			}
+		}
+		return 255
+	}
+	// Adaptive contrast stretch preserves faint thermal ink on bright paper
+	// while still separating dark text from shadowed paper.
+	black := min(140, max(20, percentile(2)))
+	white := min(245, max(black+60, percentile(85)))
+	span := white - black
+	for i, l := range gray.Pix {
+		v := (int(l) - black) * 255 / span
+		if v < 0 {
+			v = 0
+		} else if v > 255 {
+			v = 255
+		}
+		gray.Pix[i] = uint8(v)
 	}
 	return gray
 }
@@ -89,10 +119,10 @@ func cropReceipt(img image.Image) image.Image {
 			return img
 		}
 	}
-	// Column averages follow the most common edge position. Keep a margin
-	// for mild skew and curled edges.
-	left = max(0, left-w/100)
-	right = min(w, right+w/100)
+	// Column averages follow the most common edge position. Keep a generous
+	// margin so mildly tilted receipts do not clip right-aligned totals.
+	left = max(0, left-w/30)
+	right = min(w, right+w/30)
 	if !centered {
 		// Remove a dark strip above off-center paper. It can be read as
 		// several lines of text before the merchant header.

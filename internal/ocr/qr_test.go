@@ -34,7 +34,14 @@ func TestAADEMerchant(t *testing.T) {
 	if got.Merchant != "ΣΚΛΑΒΕΝΙΤΗΣ & ΣΙΑ" {
 		t.Fatal(got)
 	}
+	gotTH := mergeAADEMerchant(ParsedReceipt{}, "<table><tr><th>Επωνυμία:</th><td>ΜΑΣΟΥΤΗΣ Α.Ε.</td></tr></table>")
+	if gotTH.Merchant != "ΜΑΣΟΥΤΗΣ Α.Ε." {
+		t.Fatal(gotTH)
+	}
 	if got := ParseReceipt("ΕΛΛΗΝΙΚΕΣ ΥΠΕΕΡΓΩΡΕΣ\nΣΚΛΑΒΕΝΙΤΗΣ Α.Ε.Ε.\nΣΥΝΟΛΟ 5,19", time.UTC); !strings.HasPrefix(got.Merchant, "ΣΚΛΑΒΕΝΙΤΗΣ") {
 		t.Fatal(got)
+	}
+	if got := ParseReceipt("ΕΛΛΗΝΙΚΕΣ ΥΠΕΡΑΓΟΡΕΣ ΣΚΛΑΒΕΝΙΤΗΣ Α.Ε.Ε.\nΕΥΝΟΛΟ 12,40\nΧΡΕΩΣΤΙΚΗ ΚΑΡΤΑ 12,40", time.UTC); !strings.Contains(got.Merchant, "ΣΚΛΑΒΕΝΙΤΗΣ") || got.AmountCents != 1240 || got.PaymentHint != "card" {
+		t.Fatalf("single-line merchant / debit card receipt = %+v", got)
 	}
 }

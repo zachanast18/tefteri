@@ -60,3 +60,39 @@ func TestReceiptURL(t *testing.T) {
 		}
 	}
 }
+
+func TestFaintThermalContrastAndCornerQR(t *testing.T) {
+	// Faint thermal ink (Y=195) on bright paper (Y=240) must remain dark after receiptOCRImage.
+	faint := image.NewGray(image.Rect(0, 0, 200, 200))
+	draw.Draw(faint, faint.Bounds(), &image.Uniform{color.Gray{Y: 240}}, image.Point{}, draw.Src)
+	for y := 60; y < 120; y++ {
+		for x := 60; x < 140; x++ {
+			faint.SetGray(x, y, color.Gray{Y: 195})
+		}
+	}
+	ocrImg := receiptOCRImage(faint)
+	ink := color.GrayModel.Convert(ocrImg.At(90, 90)).(color.Gray).Y
+	paper := color.GrayModel.Convert(ocrImg.At(10, 10)).(color.Gray).Y
+	if ink >= paper-40 {
+		t.Fatalf("faint thermal ink erased: ink=%d paper=%d", ink, paper)
+	}
+
+	// Bottom-left corner QR should decode via footer corner crop.
+	const link = "https://www1.aade.gr/tameiakes/myweb/q1.php?sig=abc123"
+	bits, err := qrcode.NewQRCodeWriter().Encode(link, gozxing.BarcodeFormat_QR_CODE, 160, 160, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	corner := image.NewGray(image.Rect(0, 0, 900, 1400))
+	draw.Draw(corner, corner.Bounds(), image.White, image.Point{}, draw.Src)
+	for y := 0; y < bits.GetHeight(); y++ {
+		for x := 0; x < bits.GetWidth(); x++ {
+			if bits.Get(x, y) {
+				corner.SetGray(40+x, 1180+y, color.Gray{})
+			}
+		}
+	}
+	if got := decodeReceiptQR(corner); got != link {
+		t.Fatalf("corner QR = %q, want %q", got, link)
+	}
+}

@@ -142,8 +142,8 @@ var (
 	dateDMYRe     = regexp.MustCompile(`\b(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4}|\d{2})\b`)
 	dateYMDRe     = regexp.MustCompile(`\b(20\d{2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{1,2})\b`)
 	amountRe      = regexp.MustCompile(`[+-]?\d+(?:[.,]\d{3})*[.,]\s*\d{2}\b`)
-	cashLabel     = regexp.MustCompile(`(?:^|[^\pL])(?:[ΜMΗH][ΕE][ΤT][ΡP][ΗH][ΤT][ΑA][ΕE]?|CASH)(?:$|[^\pL])`)
-	cardLabel     = regexp.MustCompile(`(?:^|[^\pL])(?:[ΚK][ΑA][ΡP][ΤT](?:[ΑA]|[ΕE][ΣS])|CARDS?|VISA|MASTERCARD|MAESTRO|EFTPOS)(?:$|[^\pL])`)
+	cashLabel     = regexp.MustCompile(`(?:^|[^\pL])(?:[ΜMΗH][ΕE][ΤT][ΡP][ΗH][ΤT](?:[ΑA][ΕE]?|[ΟO][ΙI][ΣS])|CASH)(?:$|[^\pL])`)
+	cardLabel     = regexp.MustCompile(`(?:^|[^\pL])(?:[ΚK][ΑA][ΡP][ΤT](?:[ΑA][ΣS]?|[ΕE][ΣS])|ΧΡΕΩΣΤΙΚ[ΗΗΣ]?|ΠΙΣΤΩΤΙΚ[ΗΗΣ]?|CARDS?|VISA|MASTERCARD|MAESTRO|AMEX|DEBIT|CREDIT|CONTACTLESS|EFTPOS)(?:$|[^\pL])`)
 	changeLabel   = regexp.MustCompile(`^[[:punct:] ]*(?:[ΡP][ΕE][ΣS][ΤT][ΑA]|CHANGE)(?:$|[^\pL])`)
 	labelVariants = strings.NewReplacer("Ά", "Α", "Έ", "Ε", "Ή", "Η", "Ί", "Ι", "Ό", "Ο", "Ύ", "Υ", "Ώ", "Ω")
 )
@@ -180,20 +180,21 @@ func splitCleanLines(text string) []string {
 func extractMerchant(lines []string) (string, bool) {
 	skipTokens := []string{
 		"ΑΠΟΔΕΙΞ", "ΛΙΑΝΙΚ", "RECEIPT", "INVOICE", "ΤΑΜΕΙΟ",
-		"ΗΜΕΡΟΜΗΝΙΑ", "WWW.", "HTTP", "ΚΑΛΩΣ ΟΡΙΣΑΤΕ", "WELCOME",
+		"ΗΜΕΡΟΜΗΝΙΑ", "WWW.", "HTTP", "ΚΑΛΩΣ ΟΡΙΣΑΤΕ", "ΚΑΛΩΣ ΗΡΘΑΤΕ", "WELCOME",
 		"ΦΩΤΟΤΥΠΙΚΟ ΚΕΝΤΡΟ", "ΨΗΦΙΑΚΕΣ ΕΚΤΥΠΩΣΕΙΣ", "RETAIL CUSTOMER",
+		"ΦΟΡΟΛΟΓΙΚ",
 	}
 
 	limit := len(lines)
-	if limit > 8 {
-		limit = 8
+	if limit > 12 {
+		limit = 12
 	}
 	for _, line := range lines[:limit] {
 		line = strings.TrimLeftFunc(line, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 		line = strings.TrimRight(line, " |;=~—_,")
 		label := normalizeLabel(line)
 		if merchantMetadata.MatchString(label) || genericMerchantHeading.MatchString(label) ||
-			strings.HasPrefix(label, "ΕΛΛΗΝΙΚΕΣ ΥΠΕ") || containsAny(label, skipTokens) ||
+			(strings.HasPrefix(label, "ΕΛΛΗΝΙΚΕΣ ΥΠΕ") && len(strings.Fields(label)) <= 2) || containsAny(label, skipTokens) ||
 			strings.HasSuffix(line, ":") || strings.Contains(line, "%") ||
 			looksMostlyNumeric(line) || amountRe.MatchString(line) ||
 			(!merchantWord.MatchString(line) && !shortMerchant.MatchString(label)) ||
@@ -206,8 +207,8 @@ func extractMerchant(lines []string) (string, bool) {
 }
 
 var (
-	merchantMetadata       = regexp.MustCompile(`^(?:Α\.?Φ\.?Μ|AFM|VAT|TIN|Δ\.?Ο\.?Υ|ΤΗΛ|TEL|FAX|ΥΠΟΚ|ΕΔΡΑ|ΓΕΜΗ|ΣΕΙΡΑ|ΤΑΜΙΑΣ|DATE|TIME|ΩΡΑ)(?:$|[^\pL])`)
-	genericMerchantHeading = regexp.MustCompile(`^(?:[ΕE][ΛALN]{2}[ΗH][ΝNM][ΙI][ΚK][ΕE][ΣS]\s+[ΥY][ΠNP][ΕE][ΡP]|SUPER\s*MARKETS?(?:$|[^\pL]))`)
+	merchantMetadata       = regexp.MustCompile(`^(?:Α\.?Φ\.?Μ|AFM|VAT|TIN|Δ\.?Ο\.?Υ|ΤΗΛ|TEL|FAX|ΥΠΟΚ|ΕΔΡΑ|ΑΡ\.?\s*Γ\.?Ε\.?Μ\.?Η|Γ\.?Ε\.?Μ\.?Η|ΣΕΙΡΑ|ΤΑΜΙΑΣ|ΤΑΜ\.?|ΚΩΔ\.?|Τ\.?Κ\.?|ΟΔΟΣ|ΠΕΡΙΦΕΡΕΙΑ|ΔΗΜΟΣ|ΚΑΤΑΣΤΗΜΑ|DATE|TIME|ΩΡΑ)(?:$|[^\pL])`)
+	genericMerchantHeading = regexp.MustCompile(`^(?:[ΕE][ΛALN]{2}[ΗH][ΝNM][ΙI][ΚK][ΕE][ΣS]\s+[ΥY][ΠNP][ΕE][ΡP]\S*$|SUPER\s*MARKETS?(?:$|[^\pL]))`)
 	merchantWord           = regexp.MustCompile(`\pL{4,}`)
 	shortMerchant          = regexp.MustCompile(`^\p{Lu}{1,3}\s*[&+]\s*\p{Lu}{1,3}$`)
 )
@@ -376,8 +377,8 @@ func extractAmount(lines []string) (int64, int, bool) {
 }
 
 var (
-	payableTotal     = regexp.MustCompile(`^(?:ΤΕΛΙΚΟ ΣΥΝΟΛΟ|ΠΛΗΡΩΤΕΟ|ΣΥΝΟΛΟ ΠΛΗΡΩΜΗΣ|GRAND TOTAL|TOTAL DUE|AMOUNT DUE|AMOUNT PAID|TOTAL TO PAY|BALANCE DUE)(?:$|[^\pL])`)
-	receiptTotal     = regexp.MustCompile(`^(?:[ΣSZ][ΥY][ΝN][ΟO0][Λ/][ΟO0]|(?:YOUR )?TOTAL)(?:$|[^\pL])`)
+	payableTotal     = regexp.MustCompile(`^(?:ΤΕΛΙΚΟ ΣΥΝΟΛΟ|ΓΕΝΙΚΟ ΣΥΝΟΛΟ|ΣΥΝΟΛΙΚΟ ΠΟΣΟ|ΣΥΝΟΛΙΚΗ ΑΞΙΑ|ΠΛΗΡΩΤΕΟ|ΣΥΝΟΛΟ ΠΛΗΡΩΜΗΣ|ΠΟΣΟ ΠΛΗΡΩΜΗΣ|ΤΕΛΙΚΗ ΑΞΙΑ|ΑΞΙΑ ΠΛΗΡΩΜΗΣ|GRAND TOTAL|TOTAL DUE|AMOUNT DUE|AMOUNT PAID|TOTAL TO PAY|BALANCE DUE|TOTAL AMOUNT)(?:$|[^\pL])`)
+	receiptTotal     = regexp.MustCompile(`^(?:[ΣSZΕE][ΥY][ΝN][ΟO0][ΛLΑA/][ΟO0]|(?:YOUR )?TOTAL)(?:$|[^\pL])`)
 	excludedTotal    = regexp.MustCompile(`(?:^|[^\pL])(?:ΜΕΡΙΚΟ|SUB[ -]?TOTAL|Φ\.?Π\.?Α|VAT|TAX|ΚΑΘΑΡΗ|NET|ΡΕΣΤΑ|CHANGE|ΕΚΠΤΩΣΗ|DISCOUNT|ΕΔΩΣΕ|TENDERED|CASH GIVEN|ΕΙΣΠΡΑΞΗ|ΣΥΝΟΛΟ ΕΙΔΩΝ|TOTAL ITEMS)(?:$|[^\pL])`)
 	standaloneAmount = regexp.MustCompile(`^(?:(?:EUR|ΕΥΡΩ|[€$£])\s*)?[+-]?\d+(?:[.,]\d{3})*[.,]\s*\d{2}\s*(?:EUR|ΕΥΡΩ|[€$£])?$`)
 )
