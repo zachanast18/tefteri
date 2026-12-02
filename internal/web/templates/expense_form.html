@@ -42,7 +42,7 @@
       <h2 style="margin: 0;">Receipt photo</h2>
       <button type="button" class="btn btn-secondary btn-sm" data-open-dialog="receipt-zoom-dialog">View full receipt</button>
     </div>
-    <img src="/receipts/{{.ReceiptImageID}}" alt="Uploaded receipt photo">
+    <img src="/receipts/{{.ReceiptImageID}}" alt="Uploaded receipt photo" decoding="async">
   </div>
   {{end}}
 
@@ -56,7 +56,7 @@
 
       {{if .ReceiptImageID}}
       <div class="receipt-thumb-mobile">
-        <img src="/receipts/{{.ReceiptImageID}}" alt="Receipt thumbnail">
+        <img src="/receipts/{{.ReceiptImageID}}" alt="Receipt thumbnail" decoding="async">
         <div>
           <div style="font-weight: 600;">Receipt attached</div>
           <div style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
@@ -222,7 +222,7 @@
     <strong>Receipt photo</strong>
     <button type="button" class="btn btn-secondary btn-sm" data-close-dialog>Close</button>
   </div>
-  <img src="/receipts/{{.ReceiptImageID}}" alt="Full-size receipt photo">
+  <img src="/receipts/{{.ReceiptImageID}}" alt="Full-size receipt photo" decoding="async">
 </dialog>
 {{end}}
 {{end}}

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T09:58:40Z",
+  "title": "Design System: Teftéri",
+  "extensions": {
+    "colorMeta": {
+      "evergreen": { "role": "primary", "displayName": "Deep Ledger Evergreen", "canonical": "#215440", "tonalRamp": ["#E5EFEA", "#C6D9CF", "#215440", "#183E2F"] },
+      "paper": { "role": "neutral", "displayName": "Warm Ledger Paper", "canonical": "#F7F4ED", "tonalRamp": ["#FFFDFA", "#F7F4ED", "#EFECE3", "#D8D5CB"] },
+      "ink": { "role": "neutral", "displayName": "Ledger Ink", "canonical": "#202820", "tonalRamp": ["#202820", "#5C655C", "#748074"] },
+      "brick": { "role": "semantic", "displayName": "Brick Red", "canonical": "#9E382F", "tonalRamp": ["#F9EAE8", "#D7ACA7", "#9E382F"] },
+      "warn": { "role": "semantic", "displayName": "Warm Amber", "canonical": "#7D5112", "tonalRamp": ["#FAF1DF", "#D6B77B", "#7D5112"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display / Hero Total", "purpose": "Monthly confirmed spending figure and Overview title." },
+      "headline": { "displayName": "Brand Wordmark", "purpose": "Header Teftéri wordmark with acute accent headroom." },
+      "body": { "displayName": "Body & Ledger", "purpose": "Bilingual Greek/English ledger rows, forms, and descriptions." },
+      "label": { "displayName": "Label & Compact Control", "purpose": "Form labels, table headers, badges, and compact buttons." }
+    },
+    "shadows": [
+      { "name": "dropdown-menu", "value": "0 6px 18px rgba(32, 40, 32, 0.12)", "purpose": "Floating Account menu dropdown only." },
+      { "name": "dialog-backdrop", "value": "rgba(27, 26, 23, 0.65)", "purpose": "Full-size receipt <dialog> modal backdrop." }
+    ],
+    "motion": [
+      { "name": "reduced-motion", "value": "scroll-behavior: auto", "purpose": "Respects prefers-reduced-motion without a blanket 0.01ms override." }
+    ],
+    "breakpoints": [
+      { "name": "mobile-compact-nav", "value": "520px" },
+      { "name": "tablet-desktop-grid", "value": "720px" },
+      { "name": "review-split-layout", "value": "820px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary CTA (Scan receipt, Save expense) in Deep Ledger Evergreen.",
+      "html": "<button class=\"ds-btn-primary\">Scan receipt</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.625rem 1.125rem; border-radius: 6px; border: 1px solid transparent; background: #215440; color: #ffffff; font: 600 0.9375rem/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: #183E2F; }"
+    },
+    {
+      "name": "Household Pill",
+      "kind": "chip",
+      "refersTo": "household-pill",
+      "description": "Active household indicator in the header.",
+      "html": "<span class=\"ds-hh-pill\">Our Household</span>",
+      "css": ".ds-hh-pill { display: inline-flex; align-items: center; font: 600 0.8125rem/1.3 system-ui, -apple-system, sans-serif; color: #215440; background: #E5EFEA; border: 1px solid #C6D9CF; border-radius: 999px; padding: 0.15rem 0.625rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Household Account Book",
+    "overview": "Teftéri looks and behaves like a quiet, well-kept household account book: generous whitespace around totals, merchant names anchored on the left, tabular numerals aligned on the right, and fine 1px rules separating entries.",
+    "keyCharacteristics": [
+      "Warm paper-and-ink palette (#F7F4ED paper, #FFFDFA surface, #202820 ink) with restrained evergreen (#215440) reserved for primary actions and active state.",
+      "Bilingual Greek and English typography with right-aligned tabular-nums on every monetary figure.",
+      "Flat, rule-driven hierarchy: 1px solid dividers organize content instead of nested cards or drop shadows."
+    ],
+    "rules": [
+      { "name": "The Restrained Ink Rule", "body": "Evergreen (#215440) is reserved for primary CTAs, active navigation, links, and focus indicators.", "section": "colors" },
+      { "name": "The Aligned Figure Rule", "body": "All monetary amounts use tabular-nums and right-alignment so decimals align vertically.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "Surfaces are flat at rest with 1px solid rules; never add drop shadows or gradients to static panels or transaction rows.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep tabular numerals (.num) right-aligned in every ledger table, mobile list, and summary.",
+      "Do reserve evergreen (#215440) for primary CTAs, active nav state, links, and focus rings.",
+      "Do maintain 44px minimum touch targets on mobile controls and visible :focus-visible outlines.",
+      "Do use 1px solid hairline rules and whitespace to structure ledger entries."
+    ],
+    "donts": [
+      "Don't add decorative paper textures, torn edges, gradients, or drop shadows on resting surfaces.",
+      "Don't wrap individual transactions in repeated cards; keep the ledger as aligned rows with quiet dividers.",
+      "Don't hard-code hex colors outside :root tokens or use a blanket 0.01ms prefers-reduced-motion override."
+    ]
+  }
+}

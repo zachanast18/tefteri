@@ -2,19 +2,27 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. Scan page: live image preview and scan status announcement.
   const scanInput = document.getElementById('receipt-file-input');
   const previewWrap = document.getElementById('scan-preview-wrap');
-  const previewImg = document.getElementById('scan-preview-img');
   const scanForm = document.getElementById('scan-form');
   const scanStatus = document.getElementById('scan-status');
   const scanSubmit = document.getElementById('scan-submit-btn');
 
-  if (scanInput && previewWrap && previewImg) {
+  if (scanInput && previewWrap) {
     scanInput.addEventListener('change', () => {
       const file = scanInput.files && scanInput.files[0];
       if (!file) {
         previewWrap.hidden = true;
+        previewWrap.textContent = '';
         return;
       }
       const url = URL.createObjectURL(file);
+      let previewImg = document.getElementById('scan-preview-img');
+      if (!previewImg) {
+        previewImg = document.createElement('img');
+        previewImg.id = 'scan-preview-img';
+        previewImg.alt = 'Selected receipt preview';
+        previewImg.style.cssText = 'max-width: 100%; max-height: 360px; border: 1px solid var(--rule); border-radius: 4px;';
+        previewWrap.appendChild(previewImg);
+      }
       previewImg.src = url;
       previewWrap.hidden = false;
       if (scanStatus) {
