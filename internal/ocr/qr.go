@@ -55,6 +55,9 @@ func lookupQR(ctx context.Context, link string, loc *time.Location) ParsedReceip
 	if err != nil || u.Scheme != "https" || u.User != nil {
 		return out
 	}
+	if u.Host == "e-invoicing.gr" {
+		return lookupEntersoft(ctx, u, loc)
+	}
 	if u.Host != "www1.aade.gr" || u.Path != "/tameiakes/myweb/q1.php" {
 		return out
 	}

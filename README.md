@@ -9,7 +9,7 @@ Self-hosted household spending ledger (`tefteri`) built with Go, SQLite, embedde
 ## Features
 
 - **Phone-first receipt capture:** Photograph a receipt, review extracted merchant, date, and final total (Greek + English via local Tesseract), choose Cash or Card, and save in under a minute.
-- **QR-first AADE receipts:** Supported AADE QR codes supply the purchase date and total directly. Tefteri requests the merchant from the AADE receipt-check page and fills missing fields with local OCR. This lookup sends the receipt QR identifier to AADE. Other provider links remain available to open during review.
+- **QR-first receipt scanning:** Supported AADE QR codes supply the purchase date and total directly, with merchant lookup from AADE. Entersoft links at e-invoicing.gr supply the merchant, total, date, and payment method from the issuer document. These lookups send the receipt identifier to its issuer. Local OCR fills missing fields, and other provider links remain available to open during review.
 - **Receipt review inbox:** Save incomplete, uncertain, or possible-duplicate drafts to **Needs review** without affecting confirmed spending until someone finishes them.
 - **Multi-household & members:** Create separate households (e.g. home, vacation house), invite members with one-time codes, and switch active households from the header.
 - **Who paid & optional splits:** Track **Paid by** and **Added by** separately, optionally split expenses equally or with custom amounts, view running member balances, and record settlements without altering household spending totals.
