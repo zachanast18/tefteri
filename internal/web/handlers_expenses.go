@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -108,6 +109,7 @@ func (s *Server) handleScanGet(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
+	started := time.Now()
 	u, _ := s.currentUser(r)
 	r.Body = http.MaxBytesReader(w, r.Body, s.cfg.MaxUploadBytes+64*1024)
 	if err := r.ParseMultipartForm(s.cfg.MaxUploadBytes); err != nil {
@@ -145,6 +147,12 @@ func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
+	// The server write timeout starts before the photo upload. Give processing
+	// its own bounded response window once the authenticated upload has finished.
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(60 * time.Second)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		log.Printf("receipt scan response deadline: %v", err)
+	}
+	uploaded := time.Now()
 
 	proc, err := imageproc.ProcessReceipt(file, s.cfg.MaxUploadBytes, s.cfg.MaxImageDim, s.cfg.MaxStoredDim, true)
 	if err != nil {
@@ -158,6 +166,8 @@ func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+
+	prepared := time.Now()
 
 	if !s.limiter.Allow(fmt.Sprintf("upload:%d", hhID), 20, 10*time.Minute, s.nowFn()) {
 		s.render(w, r, "scan.html", http.StatusTooManyRequests, scanPageData{
@@ -203,6 +213,7 @@ func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	parsed, rawText, scanErr := s.scanner.ScanReceipt(r.Context(), proc.OCRData, proc.ReceiptURL, s.cfg.Location)
+	extracted := time.Now()
 	if scanErr != nil {
 		switch {
 		case errors.Is(scanErr, ocr.ErrBusy):
@@ -242,6 +253,11 @@ func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to create draft", http.StatusInternalServerError)
 		return
 	}
+
+	log.Printf("receipt scan completed upload=%s prepare=%s extract=%s total=%s qr=%t status=%s",
+		uploaded.Sub(started).Round(time.Millisecond), prepared.Sub(uploaded).Round(time.Millisecond),
+		extracted.Sub(prepared).Round(time.Millisecond), time.Since(started).Round(time.Millisecond),
+		proc.ReceiptURL != "", draft.OCRStatus)
 
 	http.Redirect(w, r, "/expenses/new?draft="+url.QueryEscape(draftID), http.StatusSeeOther)
 }

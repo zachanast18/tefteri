@@ -47,8 +47,9 @@ func decodeReceiptQR(img image.Image) string {
 		}
 		return ""
 	}
-	for _, view := range views {
-		if link := tryDecode(resize(view, 1800)); link != "" {
+	for i, view := range views {
+		views[i] = resize(view, 1800)
+		if link := tryDecode(views[i]); link != "" {
 			return link
 		}
 	}
@@ -56,7 +57,8 @@ func decodeReceiptQR(img image.Image) string {
 	// A horizontal grayscale opening bridges those gaps without changing the
 	// original image. Try only after the unmodified decoding attempts.
 	for _, view := range views {
-		bounded := resize(view, 1800)
+		// Reuse the bounded image and grayscale pixels across all repair passes.
+		bounded := grayForQR(view)
 		for _, radius := range []int{1, 2, 3} {
 			if link := tryDecode(repairQRColumns(bounded, radius)); link != "" {
 				return link
@@ -70,14 +72,10 @@ func decodeReceiptQR(img image.Image) string {
 }
 
 func normalizeGrayForQR(src image.Image) *image.Gray {
-	b := src.Bounds()
-	w, h := b.Dx(), b.Dy()
-	out := image.NewGray(image.Rect(0, 0, w, h))
+	out := grayForQR(src)
 	var lo, hi uint8 = 255, 0
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			v := color.GrayModel.Convert(src.At(b.Min.X+x, b.Min.Y+y)).(color.Gray).Y
-			out.Pix[y*out.Stride+x] = v
+	for y := 0; y < out.Bounds().Dy(); y++ {
+		for _, v := range out.Pix[y*out.Stride : y*out.Stride+out.Bounds().Dx()] {
 			if v < lo {
 				lo = v
 			}
@@ -97,26 +95,43 @@ func normalizeGrayForQR(src image.Image) *image.Gray {
 }
 
 func repairQRColumns(src image.Image, radius int) *image.Gray {
-	b := src.Bounds()
+	gray, ok := src.(*image.Gray)
+	if !ok {
+		gray = grayForQR(src)
+	}
+	b := gray.Bounds()
 	ink := image.NewGray(image.Rect(0, 0, b.Dx(), b.Dy()))
 	out := image.NewGray(ink.Bounds())
 	for y := 0; y < b.Dy(); y++ {
+		row := gray.Pix[y*gray.Stride : y*gray.Stride+b.Dx()]
 		for x := 0; x < b.Dx(); x++ {
 			value := uint8(255)
 			for dx := -radius; dx <= radius; dx++ {
-				pixel := color.GrayModel.Convert(src.At(b.Min.X+max(0, min(b.Dx()-1, x+dx)), b.Min.Y+y)).(color.Gray).Y
+				pixel := row[max(0, min(b.Dx()-1, x+dx))]
 				value = min(value, pixel)
 			}
-			ink.SetGray(x, y, color.Gray{Y: value})
+			ink.Pix[y*ink.Stride+x] = value
 		}
 	}
 	for y := 0; y < b.Dy(); y++ {
+		row := ink.Pix[y*ink.Stride : y*ink.Stride+b.Dx()]
 		for x := 0; x < b.Dx(); x++ {
 			var value uint8
 			for dx := -radius; dx <= radius; dx++ {
-				value = max(value, ink.GrayAt(max(0, min(b.Dx()-1, x+dx)), y).Y)
+				value = max(value, row[max(0, min(b.Dx()-1, x+dx))])
 			}
-			out.SetGray(x, y, color.Gray{Y: value})
+			out.Pix[y*out.Stride+x] = value
+		}
+	}
+	return out
+}
+
+func grayForQR(src image.Image) *image.Gray {
+	b := src.Bounds()
+	out := image.NewGray(image.Rect(0, 0, b.Dx(), b.Dy()))
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			out.Pix[y*out.Stride+x] = color.GrayModel.Convert(src.At(b.Min.X+x, b.Min.Y+y)).(color.Gray).Y
 		}
 	}
 	return out

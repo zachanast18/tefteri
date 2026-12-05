@@ -79,6 +79,8 @@ docker compose exec app rm -f /data/backup.db
 
 ## 5. Incident & Member Revocation
 
+- **Receipt scan latency:** Application logs include `receipt scan completed` with upload, image preparation, extraction, and total durations, QR presence, and scan status. These logs omit receipt contents and URLs. The authenticated scan gets a new 60-second response deadline after upload, so a slow upload does not consume its processing window. Tesseract retains its configured timeout and single-job limit. Compare stage timings before changing OCR image quality or timeouts.
+
 - **Revoke a member:** Household owner clicks **Remove** on `/users`. Active sessions immediately lose access to that household.
 - **Lost device:** User signs in with a **single-use recovery code** at `/recovery` (which revokes all existing sessions), then enrolls a new passkey/TOTP on `/security`.
 - **Compromised session:** User clicks **Sign out all devices** on `/security`.

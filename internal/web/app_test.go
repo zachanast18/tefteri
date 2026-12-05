@@ -149,7 +149,16 @@ func loginClient(t *testing.T, ts *httptest.Server) *http.Client {
 func TestOCRFailureManualCompletionAndBackupRestore(t *testing.T) {
 	// Use a nonexistent tesseract binary to force OCR failure.
 	srv, store, tmpDir := newTestApp(t, "nonexistent-tesseract-bin")
-	ts := httptest.NewServer(srv.Handler())
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/scan" {
+			// Simulate an upload that used the server's original response window.
+			// The scan must establish a new deadline before processing the photo.
+			if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(-time.Second)); err != nil {
+				t.Error(err)
+			}
+		}
+		srv.Handler().ServeHTTP(w, r)
+	}))
 	defer ts.Close()
 
 	// Unauthenticated request should redirect to /login.
