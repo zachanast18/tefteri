@@ -33,6 +33,7 @@ type Server struct {
 	templates map[string]*template.Template
 	mux       *http.ServeMux
 	nowFn     func() time.Time
+	scanSlots chan struct{}
 }
 
 type BasePage struct {
@@ -63,6 +64,7 @@ func NewServer(cfg config.Config, store *db.Store, scanner *ocr.Scanner) (*Serve
 		templates: make(map[string]*template.Template),
 		mux:       http.NewServeMux(),
 		nowFn:     time.Now,
+		scanSlots: make(chan struct{}, 1),
 	}
 	if wa, err := s.initWebAuthn(); err == nil {
 		s.webauthn = wa

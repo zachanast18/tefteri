@@ -17,7 +17,7 @@ func WidenReceiptForOCR(data []byte) ([]byte, error) {
 	}
 	bounds := img.Bounds()
 	wider := image.NewGray(image.Rect(0, 0, bounds.Dx()*135/100, bounds.Dy()))
-	draw.CatmullRom.Scale(wider, wider.Bounds(), img, bounds, draw.Src, nil)
+	draw.ApproxBiLinear.Scale(wider, wider.Bounds(), img, bounds, draw.Src, nil)
 	return encodeJPEG(wider, 95)
 }
 

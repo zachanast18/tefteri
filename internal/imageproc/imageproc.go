@@ -114,7 +114,9 @@ func resize(img image.Image, maxDim int) image.Image {
 	}
 	nw, nh := fitBounds(w, h, maxDim)
 	dst := image.NewRGBA(image.Rect(0, 0, nw, nh))
-	draw.CatmullRom.Scale(dst, dst.Bounds(), img, bounds, draw.Over, nil)
+	// Kernel scalers allocate width * source-height float64 intermediates
+	// (hundreds of MiB for phone photos). This interpolator keeps memory bounded.
+	draw.ApproxBiLinear.Scale(dst, dst.Bounds(), img, bounds, draw.Src, nil)
 	return dst
 }
 

@@ -147,6 +147,23 @@ func (s *Server) handleScanPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
+	// Image decoding and QR preparation need the same single-job bound as OCR.
+	// Reject overlapping scans before allocating full-resolution image buffers.
+	select {
+	case s.scanSlots <- struct{}{}:
+		defer func() { <-s.scanSlots }()
+	default:
+		w.Header().Set("Retry-After", "5")
+		s.render(w, r, "scan.html", http.StatusTooManyRequests, scanPageData{
+			BasePage:          s.newBasePage(w, r, "Scan receipt", "overview", true),
+			FormHouseholdID:   hhID,
+			FormHouseholdName: hhName,
+			MaxUploadMB:       s.cfg.MaxUploadBytes / (1024 * 1024),
+			OCRLanguages:      s.cfg.OCRLanguages,
+			Error:             "Another receipt is being scanned. Wait a few seconds and try again.",
+		})
+		return
+	}
 	// The server write timeout starts before the photo upload. Give processing
 	// its own bounded response window once the authenticated upload has finished.
 	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(60 * time.Second)); err != nil && !errors.Is(err, http.ErrNotSupported) {
